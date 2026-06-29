@@ -9,9 +9,10 @@ from idle import get_idle_seconds
 class Scheduler:
     """Counts active time in the background and decides when a break should happen."""
 
-    def __init__(self, settings, on_break_due):
-        """Set up the scheduler with its settings and the function to call when a break is due."""
+    def __init__(self, settings, on_break_due, on_tick=None):
+        """Set up the scheduler with its starting settings and the functions to call when something happens."""
         self._on_break_due =        on_break_due
+        self._on_tick =             on_tick
         self._settings =            settings
         self._active_since_short =  0
         self._running =             False
@@ -38,11 +39,18 @@ class Scheduler:
             is_idle = idle_enabled and idle_seconds >= settings["idle_threshold_seconds"]
 
             if is_idle:
+                if self._on_tick:
+                    self._on_tick(is_idle, idle_seconds, self._active_since_short)
                 continue  # frozen while idle, the count doesn't advance
 
             self._active_since_short += 1
             short_interval_seconds = settings["short_break_interval_minutes"] * 60
-
-            if self._active_since_short >= short_interval_seconds:
+            break_is_due = self._active_since_short >= short_interval_seconds
+            if break_is_due:
                 self._active_since_short = 0
+
+            if self._on_tick:
+                self._on_tick(is_idle, idle_seconds, self._active_since_short)
+
+            if break_is_due:
                 self._on_break_due()
