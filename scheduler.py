@@ -3,6 +3,8 @@
 import threading
 import time
 
+from idle import get_idle_seconds
+
 
 class Scheduler:
     """Counts active time in the background and decides when a break should happen."""
@@ -26,12 +28,20 @@ class Scheduler:
         self._running = False
 
     def _loop(self):
-        """Run once every second in the background, and check if a break is due."""
+        """Run once every second in the background: check if idle, or due for a break."""
         while self._running:
             time.sleep(1)
 
+            settings = self._settings
+            idle_enabled = settings["idle_detection_enabled"]
+            idle_seconds = get_idle_seconds()
+            is_idle = idle_enabled and idle_seconds >= settings["idle_threshold_seconds"]
+
+            if is_idle:
+                continue  # frozen while idle, the count doesn't advance
+
             self._active_since_short += 1
-            short_interval_seconds = self._settings["short_break_interval_minutes"] * 60
+            short_interval_seconds = settings["short_break_interval_minutes"] * 60
 
             if self._active_since_short >= short_interval_seconds:
                 self._active_since_short = 0

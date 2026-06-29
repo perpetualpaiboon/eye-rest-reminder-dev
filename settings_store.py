@@ -8,6 +8,10 @@ DEFAULTS = {
     "short_break_interval_minutes":         20,  # 20 minutes
     "short_break_duration_seconds":         20,  # 20 seconds
     "short_break_message":                  "SHORT BREAK",
+
+    # Idle detection
+    "idle_detection_enabled":               True,
+    "idle_threshold_seconds":               60,  # 1 minute
 }
 
 
