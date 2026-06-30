@@ -11,6 +11,7 @@ _ACCELERATED_OVERRIDES = {
     "short_break_interval_minutes":         6 / 60,  # break every 6 seconds
     "short_break_duration_seconds":         5,
     "idle_threshold_seconds":               5,
+    "idle_reset_threshold_seconds":         10,
 }
 
 

@@ -39,9 +39,11 @@ class Scheduler:
             is_idle = idle_enabled and idle_seconds >= settings["idle_threshold_seconds"]
 
             if is_idle:
+                if idle_seconds >= settings["idle_reset_threshold_seconds"]:
+                    self._active_since_short = 0
                 if self._on_tick:
                     self._on_tick(is_idle, idle_seconds, self._active_since_short)
-                continue  # frozen while idle, the count doesn't advance
+                continue  # frozen while idle, the count doesn't advance (and resets once long enough)
 
             self._active_since_short += 1
             short_interval_seconds = settings["short_break_interval_minutes"] * 60

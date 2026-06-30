@@ -12,6 +12,7 @@ DEFAULTS = {
     # Idle detection
     "idle_detection_enabled":               True,
     "idle_threshold_seconds":               60,  # 1 minute
+    "idle_reset_threshold_seconds":         300,  # 5 minutes
 }
 
 
