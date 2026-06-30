@@ -1,0 +1,70 @@
+"""Shows the full-screen break window with a countdown, and closes it when the break ends."""
+
+import tkinter as tk
+
+
+class BreakScreen:
+    """A full-screen window that covers the screen during a break and counts down to zero."""
+
+    def __init__(self, root):
+        """Set up the break screen. It does not show anything yet until show() is called."""
+        self._root =                root
+        self._window =              None
+        self._countdown_variable =  None
+        self._after_id =            None
+        self._active =              False
+        self._remaining =           0
+
+    def is_active(self):
+        """Return True if a break is currently being shown on screen."""
+        return self._active
+
+    def show(self, duration_seconds, message):
+        """Show the full-screen break window with a message and a countdown timer."""
+        if self._active:
+            return
+        self._active =      True
+        self._remaining =   duration_seconds
+
+        screen_width =      self._root.winfo_screenwidth()
+        screen_height =     self._root.winfo_screenheight()
+
+        window = tk.Toplevel(self._root)
+        window.overrideredirect(True)  # borderless
+        window.geometry(f"{screen_width}x{screen_height}")
+        window.attributes("-alpha", 0.9)
+
+        tk.Label(window, text=message, font=("", 50)).place(relx=0.5, rely=0.4, anchor="center")
+
+        countdown_variable = tk.StringVar()
+        tk.Label(window, textvariable=countdown_variable, font=("", 50)).place(relx=0.5, rely=0.5, anchor="center")
+
+        window.focus_force()
+        self._window = window
+        self._countdown_variable = countdown_variable
+
+        self._tick()
+
+    def _tick(self):
+        """Count down by one second, update the text on screen, and close the window once time is up."""
+        if not self._active:
+            return
+        self._countdown_variable.set(f"{self._remaining} seconds")
+        if self._remaining <= 0:
+            self._close()
+            return
+        self._remaining -= 1
+        self._after_id = self._root.after(1000, self._tick)
+
+    def _close(self):
+        """Stop the countdown and close the window."""
+        if self._after_id is not None:
+            self._root.after_cancel(self._after_id)
+            self._after_id = None
+
+        if self._window is not None:
+            self._window.destroy()
+
+        self._window =              None
+        self._countdown_variable =  None
+        self._active =              False

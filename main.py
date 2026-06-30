@@ -1,13 +1,15 @@
-"""This is the file that starts the app. It loads the settings and starts the scheduler."""
+"""This is the file that starts the app. It loads the settings, starts the scheduler, and shows the break screen."""
 
 import argparse
-import time
+import tkinter as tk
 
 import settings_store
+from break_screen import BreakScreen
 from scheduler import Scheduler
 
 _ACCELERATED_OVERRIDES = {
     "short_break_interval_minutes":         6 / 60,  # break every 6 seconds
+    "short_break_duration_seconds":         5,
     "idle_threshold_seconds":               5,
 }
 
@@ -46,28 +48,43 @@ def print_tick_status(is_idle, idle_seconds, active_seconds):
     print(f"status: {scheduler_status} | {input_status} | active time: {active_seconds}s")
 
 
-def on_break_due():
-    """Called by the scheduler when it's time for a break."""
-    print("Time for a short break")
-
-
 def main():
-    """Start the app: load settings and start the scheduler."""
+    """Start the app: load settings, build the hidden main window, and start the scheduler."""
     parsed_arguments    = _parse_arguments()
     accelerate          = parsed_arguments.accelerate
     debug               = parsed_arguments.debug
 
     settings = settings_store.load()
 
+    root = tk.Tk()
+    root.withdraw()
+
+    break_screen = BreakScreen(root)
+
+    def show_break():
+        """Show the break screen, using the latest saved settings."""
+        settings = _with_accelerated_overrides(settings_store.load(), accelerate)
+        break_screen.show(
+            settings["short_break_duration_seconds"],
+            settings["short_break_message"],
+        )
+
+    def on_break_due():
+        """Called by the scheduler when it's time for a break. Passes the work to the main window."""
+        root.after(0, show_break)
+
+    def on_tick(is_idle, idle_seconds, active_seconds):
+        """Called by the scheduler every second when --debug is on, to print the current status."""
+        root.after(0, print_tick_status, is_idle, idle_seconds, active_seconds)
+
     scheduler = Scheduler(
         _with_accelerated_overrides(settings, accelerate),
         on_break_due,
-        on_tick=print_tick_status if debug else None,
+        on_tick=on_tick if debug else None,
     )
     scheduler.start()
 
-    while True:
-        time.sleep(1)
+    root.mainloop()
 
 
 if __name__ == "__main__":
