@@ -39,11 +39,20 @@ class BreakScreen:
         countdown_variable = tk.StringVar()
         tk.Label(window, textvariable=countdown_variable, font=("", 50)).place(relx=0.5, rely=0.5, anchor="center")
 
+        tk.Button(
+            window, text="Skip", command=self._skip, font=("", 20)
+        ).place(relx=0.5, rely=0.65, anchor="center")
+        window.bind("<Escape>", self._handle_skip_key_event)
+
         window.focus_force()
         self._window = window
         self._countdown_variable = countdown_variable
 
         self._tick()
+
+    def _handle_skip_key_event(self, event):
+        """Skip the break when the user presses Escape."""
+        self._skip()
 
     def _tick(self):
         """Count down by one second, update the text on screen, and close the window once time is up."""
@@ -55,6 +64,10 @@ class BreakScreen:
             return
         self._remaining -= 1
         self._after_id = self._root.after(1000, self._tick)
+
+    def _skip(self):
+        """End the break early."""
+        self._close()
 
     def _close(self):
         """Stop the countdown and close the window."""
