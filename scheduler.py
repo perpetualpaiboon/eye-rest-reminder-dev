@@ -28,6 +28,10 @@ class Scheduler:
         """Stop counting time."""
         self._running = False
 
+    def trigger_break_now(self):
+        """Start a break right away, without waiting for the timer."""
+        self._on_break_due()
+
     def _loop(self):
         """Run once every second in the background: check if idle, or due for a break."""
         while self._running:

@@ -15,9 +15,10 @@ _ASSETS_DIRECTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "as
 class TrayIcon:
     """The tray icon and its right-click menu."""
 
-    def __init__(self, root, quit_app):
+    def __init__(self, root, trigger_break_now, quit_app):
         """Set up the tray icon and its menu, and remember the functions to call for each action."""
         self._root =                root
+        self._trigger_break_now =   trigger_break_now
         self._quit_app =            quit_app
 
         self._icon_normal = Image.open(os.path.join(_ASSETS_DIRECTORY, "icon.png"))
@@ -33,6 +34,8 @@ class TrayIcon:
     def _build_menu(self):
         """Build the right-click menu shown on the tray icon."""
         return pystray.Menu(
+            pystray.MenuItem("Take a break now", self._on_break_now),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", self._on_quit),
         )
 
@@ -44,6 +47,10 @@ class TrayIcon:
     def stop(self):
         """Remove the tray icon."""
         self._icon.stop()
+
+    def _on_break_now(self, icon, item):
+        """Handle the user choosing 'Take a break now' from the menu."""
+        self._root.after(0, self._trigger_break_now)
 
     def _on_quit(self, icon, item):
         """Handle the user choosing 'Quit' from the menu."""

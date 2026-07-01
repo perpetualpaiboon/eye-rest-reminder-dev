@@ -91,13 +91,17 @@ def main():
         on_break_due,
         on_tick=on_tick if debug else None,
     )
+    def trigger_break_now():
+        """Start a break right away, called from the tray menu."""
+        scheduler.trigger_break_now()
+
     def quit_app():
         """Stop the scheduler and tray icon, then close the app."""
         scheduler.stop()
         tray.stop()
         root.destroy()
 
-    tray = TrayIcon(root, quit_app)
+    tray = TrayIcon(root, trigger_break_now, quit_app)
 
     scheduler.start()
     tray.start()
