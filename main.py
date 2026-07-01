@@ -1,11 +1,13 @@
-"""This is the file that starts the app. It loads the settings, starts the scheduler, and shows the break screen."""
+"""This is the file that starts the app. It loads the settings, starts the scheduler and tray icon, and shows the break screen."""
 
 import argparse
+import threading
 import tkinter as tk
 
 import settings_store
 from break_screen import BreakScreen
 from scheduler import Scheduler
+from tray import TrayIcon
 
 _ACCELERATED_OVERRIDES = {
     "short_break_interval_minutes":         6 / 60,  # break every 6 seconds
@@ -49,8 +51,14 @@ def print_tick_status(is_idle, idle_seconds, active_seconds):
     print(f"status: {scheduler_status} | {input_status} | active time: {active_seconds}s")
 
 
+def print_thread_ids():
+    """Print the name and native thread ID of each running thread."""
+    for thread in threading.enumerate():
+        print(f"thread: {thread.name} (native id {thread.native_id})")
+
+
 def main():
-    """Start the app: load settings, build the hidden main window, and start the scheduler."""
+    """Start the app: load settings, build the hidden main window, and start the scheduler and tray icon."""
     parsed_arguments    = _parse_arguments()
     accelerate          = parsed_arguments.accelerate
     debug               = parsed_arguments.debug
@@ -83,7 +91,19 @@ def main():
         on_break_due,
         on_tick=on_tick if debug else None,
     )
+    def quit_app():
+        """Stop the scheduler and tray icon, then close the app."""
+        scheduler.stop()
+        tray.stop()
+        root.destroy()
+
+    tray = TrayIcon(root, quit_app)
+
     scheduler.start()
+    tray.start()
+
+    if debug:
+        print_thread_ids()
 
     root.mainloop()
 
