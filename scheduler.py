@@ -15,6 +15,7 @@ class Scheduler:
         self._on_tick =             on_tick
         self._settings =            settings
         self._active_since_short =  0
+        self._short_breaks_since_long = 0
         self._running =             False
         self._thread =              None
 
@@ -28,9 +29,9 @@ class Scheduler:
         """Stop counting time."""
         self._running = False
 
-    def trigger_break_now(self):
+    def trigger_break_now(self, break_kind="short"):
         """Start a break right away, without waiting for the timer."""
-        self._on_break_due()
+        self._on_break_due(break_kind)
 
     def _loop(self):
         """Run once every second in the background: check if idle, or due for a break."""
@@ -51,12 +52,18 @@ class Scheduler:
 
             self._active_since_short += 1
             short_interval_seconds = settings["short_break_interval_minutes"] * 60
-            break_is_due = self._active_since_short >= short_interval_seconds
-            if break_is_due:
+            break_kind_to_fire = None
+            if self._active_since_short >= short_interval_seconds:
                 self._active_since_short = 0
+                self._short_breaks_since_long += 1
+                if self._short_breaks_since_long >= settings["long_break_every"]:
+                    self._short_breaks_since_long = 0
+                    break_kind_to_fire = "long"
+                else:
+                    break_kind_to_fire = "short"
 
             if self._on_tick:
                 self._on_tick(is_idle, idle_seconds, self._active_since_short)
 
-            if break_is_due:
-                self._on_break_due()
+            if break_kind_to_fire:
+                self._on_break_due(break_kind_to_fire)

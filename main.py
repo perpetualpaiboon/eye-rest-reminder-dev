@@ -12,6 +12,7 @@ from tray import TrayIcon
 _ACCELERATED_OVERRIDES = {
     "short_break_interval_minutes":         6 / 60,  # break every 6 seconds
     "short_break_duration_seconds":         5,
+    "long_break_duration_seconds":          5,
     "idle_threshold_seconds":               5,
     "idle_reset_threshold_seconds":         10,
 }
@@ -70,17 +71,24 @@ def main():
 
     break_screen = BreakScreen(root)
 
-    def show_break():
-        """Show the break screen, using the latest saved settings."""
+    def show_break(break_kind):
+        """Show the break screen for a short or long break, using the latest saved settings."""
         settings = _with_accelerated_overrides(settings_store.load(), accelerate)
-        break_screen.show(
-            settings["short_break_duration_seconds"],
-            settings["short_break_message"],
-        )
 
-    def on_break_due():
+        if break_kind == "long":
+            break_screen.show(
+                settings["long_break_duration_seconds"],
+                settings["long_break_message"],
+            )
+        elif break_kind == "short":
+            break_screen.show(
+                settings["short_break_duration_seconds"],
+                settings["short_break_message"],
+            )
+
+    def on_break_due(break_kind):
         """Called by the scheduler when it's time for a break. Passes the work to the main window."""
-        root.after(0, show_break)
+        root.after(0, show_break, break_kind)
 
     def on_tick(is_idle, idle_seconds, active_seconds):
         """Called by the scheduler every second when --debug is on, to print the current status."""
@@ -91,9 +99,9 @@ def main():
         on_break_due,
         on_tick=on_tick if debug else None,
     )
-    def trigger_break_now():
+    def trigger_break_now(break_kind):
         """Start a break right away, called from the tray menu."""
-        scheduler.trigger_break_now()
+        scheduler.trigger_break_now(break_kind)
 
     def quit_app():
         """Stop the scheduler and tray icon, then close the app."""

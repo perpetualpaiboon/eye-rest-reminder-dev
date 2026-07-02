@@ -9,6 +9,11 @@ DEFAULTS = {
     "short_break_duration_seconds":         20,  # 20 seconds
     "short_break_message":                  "SHORT BREAK",
 
+    # Long breaks
+    "long_break_every":                     3,  # every 3rd break is a long one
+    "long_break_duration_seconds":          300,  # 5 minutes
+    "long_break_message":                   "LONG BREAK",
+
     # Idle detection
     "idle_detection_enabled":               True,
     "idle_threshold_seconds":               60,  # 1 minute

@@ -34,7 +34,13 @@ class TrayIcon:
     def _build_menu(self):
         """Build the right-click menu shown on the tray icon."""
         return pystray.Menu(
-            pystray.MenuItem("Take a break now", self._on_break_now),
+            pystray.MenuItem(
+                "Take a break now",
+                pystray.Menu(
+                    pystray.MenuItem("Short break", lambda icon, item: self._on_break_now("short", icon, item)),
+                    pystray.MenuItem("Long break",  lambda icon, item: self._on_break_now("long", icon, item)),
+                ),
+            ),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", self._on_quit),
         )
@@ -48,9 +54,9 @@ class TrayIcon:
         """Remove the tray icon."""
         self._icon.stop()
 
-    def _on_break_now(self, icon, item):
-        """Handle the user choosing 'Take a break now' from the menu."""
-        self._root.after(0, self._trigger_break_now)
+    def _on_break_now(self, break_kind, icon, item):
+        """Handle the user choosing 'Short break' or 'Long break' from the menu."""
+        self._root.after(0, self._trigger_break_now, break_kind)
 
     def _on_quit(self, icon, item):
         """Handle the user choosing 'Quit' from the menu."""
