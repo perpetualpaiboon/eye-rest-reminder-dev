@@ -3,6 +3,7 @@
 import argparse
 import threading
 import tkinter as tk
+import winsound
 
 import settings_store
 from break_screen import BreakScreen
@@ -15,6 +16,8 @@ _ACCELERATED_OVERRIDES = {
     "long_break_duration_seconds":          5,
     "idle_threshold_seconds":               5,
     "idle_reset_threshold_seconds":         10,
+    "notify_before_short_break_seconds":    3,
+    "notify_before_long_break_seconds":     3,
 }
 
 
@@ -90,6 +93,24 @@ def main():
         """Called by the scheduler when it's time for a break. Passes the work to the main window."""
         root.after(0, show_break, break_kind)
 
+    def show_break_notice(break_kind):
+        """Show a tray notification, and play a sound, warning that a break is about to start."""
+        settings = _with_accelerated_overrides(settings_store.load(), accelerate)
+        if break_kind == "long":
+            seconds_until_break = settings["notify_before_long_break_seconds"]
+        elif break_kind == "short":
+            seconds_until_break = settings["notify_before_short_break_seconds"]
+
+        message = f"{break_kind.capitalize()} break coming up in {seconds_until_break} seconds"
+        tray.notify(message, "Eye Rest Reminder")
+
+        if settings["sound_enabled"]:
+            winsound.MessageBeep()
+
+    def on_break_notification_due(break_kind):
+        """Called by the scheduler when it's time to warn about an upcoming break."""
+        root.after(0, show_break_notice, break_kind)
+
     def on_tick(is_idle, idle_seconds, active_seconds):
         """Called by the scheduler every second when --debug is on, to print the current status."""
         root.after(0, print_tick_status, is_idle, idle_seconds, active_seconds)
@@ -97,6 +118,7 @@ def main():
     scheduler = Scheduler(
         _with_accelerated_overrides(settings, accelerate),
         on_break_due,
+        on_break_notification_due,
         on_tick=on_tick if debug else None,
     )
     def trigger_break_now(break_kind):

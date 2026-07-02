@@ -7,12 +7,14 @@ from idle import get_idle_seconds
 
 
 class Scheduler:
-    """Counts active time in the background and decides when a break should happen."""
+    """Counts active time in the background and decides when a break, or a break warning, should happen."""
 
-    def __init__(self, settings, on_break_due, on_tick=None):
+    def __init__(self, settings, on_break_due, on_break_notification_due, on_tick=None):
         """Set up the scheduler with its starting settings and the functions to call when something happens."""
         self._on_break_due =        on_break_due
+        self._on_break_notification_due = on_break_notification_due
         self._on_tick =             on_tick
+        self._notified_this_cycle = False
         self._settings =            settings
         self._active_since_short =  0
         self._short_breaks_since_long = 0
@@ -34,7 +36,7 @@ class Scheduler:
         self._on_break_due(break_kind)
 
     def _loop(self):
-        """Run once every second in the background: check if idle, or due for a break."""
+        """Run once every second in the background: check if idle, or due for a break warning or a break."""
         while self._running:
             time.sleep(1)
 
@@ -46,15 +48,33 @@ class Scheduler:
             if is_idle:
                 if idle_seconds >= settings["idle_reset_threshold_seconds"]:
                     self._active_since_short = 0
+                    self._notified_this_cycle = False
                 if self._on_tick:
                     self._on_tick(is_idle, idle_seconds, self._active_since_short)
                 continue  # frozen while idle, the count doesn't advance (and resets once long enough)
 
             self._active_since_short += 1
             short_interval_seconds = settings["short_break_interval_minutes"] * 60
+            upcoming_break_kind = (
+                "long" if self._short_breaks_since_long + 1 >= settings["long_break_every"] else "short"
+            )
+            if upcoming_break_kind == "long":
+                notify_enabled = settings["notify_long_break_enabled"]
+                notify_before_seconds = settings["notify_before_long_break_seconds"]
+            else:
+                notify_enabled = settings["notify_short_break_enabled"]
+                notify_before_seconds = settings["notify_before_short_break_seconds"]
+            seconds_until_break = short_interval_seconds - self._active_since_short
+
+            break_kind_to_notify = None
+            if notify_enabled and not self._notified_this_cycle and seconds_until_break <= notify_before_seconds:
+                self._notified_this_cycle = True
+                break_kind_to_notify = upcoming_break_kind
+
             break_kind_to_fire = None
             if self._active_since_short >= short_interval_seconds:
                 self._active_since_short = 0
+                self._notified_this_cycle = False
                 self._short_breaks_since_long += 1
                 if self._short_breaks_since_long >= settings["long_break_every"]:
                     self._short_breaks_since_long = 0
@@ -64,6 +84,9 @@ class Scheduler:
 
             if self._on_tick:
                 self._on_tick(is_idle, idle_seconds, self._active_since_short)
+
+            if break_kind_to_notify:
+                self._on_break_notification_due(break_kind_to_notify)
 
             if break_kind_to_fire:
                 self._on_break_due(break_kind_to_fire)

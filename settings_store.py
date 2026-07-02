@@ -8,16 +8,23 @@ DEFAULTS = {
     "short_break_interval_minutes":         20,  # 20 minutes
     "short_break_duration_seconds":         20,  # 20 seconds
     "short_break_message":                  "SHORT BREAK",
+    "notify_short_break_enabled":           True,
+    "notify_before_short_break_seconds":    30,  # 30 seconds
 
     # Long breaks
     "long_break_every":                     3,  # every 3rd break is a long one
     "long_break_duration_seconds":          300,  # 5 minutes
     "long_break_message":                   "LONG BREAK",
+    "notify_long_break_enabled":            True,
+    "notify_before_long_break_seconds":     30,  # 30 seconds
 
     # Idle detection
     "idle_detection_enabled":               True,
     "idle_threshold_seconds":               60,  # 1 minute
     "idle_reset_threshold_seconds":         300,  # 5 minutes
+
+    # Behavior
+    "sound_enabled":                        True,
 }
 
 

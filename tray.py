@@ -54,6 +54,12 @@ class TrayIcon:
         """Remove the tray icon."""
         self._icon.stop()
 
+    def notify(self, message, title=None):
+        """Show a small pop-up notification near the tray icon, if the system supports it."""
+        if not self._icon.HAS_NOTIFICATION:
+            return
+        self._icon.notify(message, title)
+
     def _on_break_now(self, break_kind, icon, item):
         """Handle the user choosing 'Short break' or 'Long break' from the menu."""
         self._root.after(0, self._trigger_break_now, break_kind)
