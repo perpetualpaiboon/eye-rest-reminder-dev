@@ -54,11 +54,21 @@ class BreakScreen:
         """Skip the break when the user presses Escape."""
         self._skip()
 
+    def _format_countdown(self, total_seconds):
+        """Turn a number of seconds into text like '5 minutes 3 seconds'."""
+        minutes = total_seconds // 60
+        seconds = total_seconds % 60
+        second_word = "second" if seconds == 1 else "seconds"
+        if minutes == 0:
+            return f"{seconds} {second_word}"
+        minute_word = "minute" if minutes == 1 else "minutes"
+        return f"{minutes} {minute_word} {seconds} {second_word}"
+
     def _tick(self):
         """Count down by one second, update the text on screen, and close the window once time is up."""
         if not self._active:
             return
-        self._countdown_variable.set(f"{self._remaining} seconds")
+        self._countdown_variable.set(self._format_countdown(self._remaining))
         if self._remaining <= 0:
             self._close()
             return
