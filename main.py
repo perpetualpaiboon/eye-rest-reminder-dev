@@ -131,7 +131,7 @@ def main():
         tray.stop()
         root.destroy()
 
-    tray = TrayIcon(root, trigger_break_now, quit_app)
+    tray = TrayIcon(root, scheduler, trigger_break_now, quit_app)
 
     scheduler.start()
     tray.start()

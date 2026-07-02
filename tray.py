@@ -10,18 +10,21 @@ import pystray
 from PIL import Image
 
 _ASSETS_DIRECTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+_INDEFINITE_MINUTES = 60 * 24 * 365
 
 
 class TrayIcon:
     """The tray icon and its right-click menu."""
 
-    def __init__(self, root, trigger_break_now, quit_app):
+    def __init__(self, root, scheduler, trigger_break_now, quit_app):
         """Set up the tray icon and its menu, and remember the functions to call for each action."""
         self._root =                root
+        self._scheduler =           scheduler
         self._trigger_break_now =   trigger_break_now
         self._quit_app =            quit_app
 
         self._icon_normal = Image.open(os.path.join(_ASSETS_DIRECTORY, "icon.png"))
+        self._icon_paused = Image.open(os.path.join(_ASSETS_DIRECTORY, "icon_paused.png"))
 
         self._icon = pystray.Icon(
             "EyeRestReminder",
@@ -41,6 +44,37 @@ class TrayIcon:
                     pystray.MenuItem("Long break",  lambda icon, item: self._on_break_now("long", icon, item)),
                 ),
             ),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(
+                "Pause reminders",
+                pystray.Menu(
+                    pystray.MenuItem(
+                        "15 minutes",
+                        lambda icon, item: self._on_pause(15, icon, item),
+                        checked=lambda item: self._scheduler.get_paused_minutes() == 15,
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "30 minutes",
+                        lambda icon, item: self._on_pause(30, icon, item),
+                        checked=lambda item: self._scheduler.get_paused_minutes() == 30,
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "1 hour",
+                        lambda icon, item: self._on_pause(60, icon, item),
+                        checked=lambda item: self._scheduler.get_paused_minutes() == 60,
+                        radio=True,
+                    ),
+                    pystray.MenuItem(
+                        "Until resumed",
+                        lambda icon, item: self._on_pause(_INDEFINITE_MINUTES, icon, item),
+                        checked=lambda item: self._scheduler.get_paused_minutes() == _INDEFINITE_MINUTES,
+                        radio=True,
+                    ),
+                ),
+            ),
+            pystray.MenuItem("Resume reminders", self._on_resume),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", self._on_quit),
         )
@@ -63,6 +97,26 @@ class TrayIcon:
     def _on_break_now(self, break_kind, icon, item):
         """Handle the user choosing 'Short break' or 'Long break' from the menu."""
         self._root.after(0, self._trigger_break_now, break_kind)
+
+    def _on_pause(self, minutes, icon, item):
+        """Handle the user choosing a 'Pause reminders' duration from the menu."""
+        def apply_pause():
+            """Tell the scheduler to pause, and switch the tray icon to its paused look."""
+            self._scheduler.pause_for(minutes)
+            self._icon.icon = self._icon_paused
+            self._icon.update_menu()
+
+        self._root.after(0, apply_pause)
+
+    def _on_resume(self, icon, item):
+        """Handle the user choosing 'Resume reminders' from the menu."""
+        def apply_resume():
+            """Tell the scheduler to resume, and switch the tray icon back to normal."""
+            self._scheduler.resume()
+            self._icon.icon = self._icon_normal
+            self._icon.update_menu()
+
+        self._root.after(0, apply_resume)
 
     def _on_quit(self, icon, item):
         """Handle the user choosing 'Quit' from the menu."""

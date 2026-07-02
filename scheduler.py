@@ -15,6 +15,9 @@ class Scheduler:
         self._on_break_notification_due = on_break_notification_due
         self._on_tick =             on_tick
         self._notified_this_cycle = False
+        self._lock =                threading.Lock()
+        self._paused_until =        None
+        self._paused_minutes =      None
         self._settings =            settings
         self._active_since_short =  0
         self._short_breaks_since_long = 0
@@ -31,14 +34,40 @@ class Scheduler:
         """Stop counting time."""
         self._running = False
 
+    def pause_for(self, minutes):
+        """Pause the countdown for a number of minutes."""
+        with self._lock:
+            self._paused_until = time.time() + minutes * 60
+            self._paused_minutes = minutes
+
+    def resume(self):
+        """Cancel the pause and start counting again right away."""
+        with self._lock:
+            self._paused_until = None
+            self._paused_minutes = None
+
+    def get_paused_minutes(self):
+        """Return how many minutes the pause was set for, or None if it isn't paused right now."""
+        with self._lock:
+            if self._paused_until is not None and time.time() < self._paused_until:
+                return self._paused_minutes
+            return None
+
     def trigger_break_now(self, break_kind="short"):
         """Start a break right away, without waiting for the timer."""
         self._on_break_due(break_kind)
 
     def _loop(self):
-        """Run once every second in the background: check if idle, or due for a break warning or a break."""
+        """Run once every second in the background: check if paused, idle, or due for a break warning or a break."""
         while self._running:
             time.sleep(1)
+
+            with self._lock:
+                if self._paused_until is not None:
+                    if time.time() < self._paused_until:
+                        continue
+                    self._paused_until = None
+                    self._paused_minutes = None
 
             settings = self._settings
             idle_enabled = settings["idle_detection_enabled"]
