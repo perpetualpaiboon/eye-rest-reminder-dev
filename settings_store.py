@@ -25,6 +25,7 @@ DEFAULTS = {
 
     # Behavior
     "sound_enabled":                        True,
+    "strict_mode_enabled":                  False,
 }
 
 

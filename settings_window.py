@@ -25,6 +25,7 @@ _FIELD_TYPES = [
     ("idle_threshold_seconds",              tk.IntVar),
     ("idle_reset_threshold_seconds",        tk.IntVar),
     ("sound_enabled",                       tk.BooleanVar),
+    ("strict_mode_enabled",                 tk.BooleanVar),
 ]
 
 
@@ -92,6 +93,7 @@ class SettingsWindow:
 
             ("section", "Behavior"),
             ("checkbox", "Play a sound when notifying before a break", "sound_enabled"),
+            ("checkbox", "Strict mode (breaks cannot be skipped)", "strict_mode_enabled"),
         ]
 
     def _render_section(self, container, row, variables, title):

@@ -13,17 +13,19 @@ class BreakScreen:
         self._countdown_variable =  None
         self._after_id =            None
         self._active =              False
+        self._strict =              False
         self._remaining =           0
 
     def is_active(self):
         """Return True if a break is currently being shown on screen."""
         return self._active
 
-    def show(self, duration_seconds, message):
+    def show(self, duration_seconds, message, strict):
         """Show the full-screen break window with a message and a countdown timer."""
         if self._active:
             return
         self._active =      True
+        self._strict =      strict
         self._remaining =   duration_seconds
 
         screen_width =      self._root.winfo_screenwidth()
@@ -39,16 +41,29 @@ class BreakScreen:
         countdown_variable = tk.StringVar()
         tk.Label(window, textvariable=countdown_variable, font=("", 50)).place(relx=0.5, rely=0.5, anchor="center")
 
-        tk.Button(
-            window, text="Skip", command=self._skip, font=("", 20)
-        ).place(relx=0.5, rely=0.65, anchor="center")
-        window.bind("<Escape>", self._handle_skip_key_event)
+        if strict:
+            window.protocol("WM_DELETE_WINDOW", self._ignore_close_request)
+            window.bind("<Escape>", self._block_key_event)
+            window.bind("<Alt-F4>", self._block_key_event)
+        else:
+            tk.Button(
+                window, text="Skip", command=self._skip, font=("", 20)
+            ).place(relx=0.5, rely=0.65, anchor="center")
+            window.bind("<Escape>", self._handle_skip_key_event)
 
         window.focus_force()
         self._window = window
         self._countdown_variable = countdown_variable
 
         self._tick()
+
+    def _ignore_close_request(self):
+        """Do nothing. Used to stop the window from being closed during a strict break."""
+        pass
+
+    def _block_key_event(self, event):
+        """Stop a key press from doing anything. Used to block Escape and Alt+F4 during a strict break."""
+        return "break"
 
     def _handle_skip_key_event(self, event):
         """Skip the break when the user presses Escape."""
@@ -76,7 +91,9 @@ class BreakScreen:
         self._after_id = self._root.after(1000, self._tick)
 
     def _skip(self):
-        """End the break early."""
+        """End the break early, unless strict mode is on."""
+        if self._strict:
+            return
         self._close()
 
     def _close(self):
