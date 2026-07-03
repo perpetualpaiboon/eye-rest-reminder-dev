@@ -84,12 +84,14 @@ def main():
                 settings["long_break_duration_seconds"],
                 settings["long_break_message"],
                 settings["strict_mode_enabled"],
+                settings["break_screen_theme"],
             )
         elif break_kind == "short":
             break_screen.show(
                 settings["short_break_duration_seconds"],
                 settings["short_break_message"],
                 settings["strict_mode_enabled"],
+                settings["break_screen_theme"],
             )
 
     def on_break_due(break_kind):

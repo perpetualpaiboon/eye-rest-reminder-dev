@@ -11,6 +11,13 @@ import ttkbootstrap as tb
 
 import settings_store
 
+_THEMES = ["dark", "light"]
+_BOOTSTRAP_THEME = {
+    "dark":     "darkly",
+    "light":    "flatly",
+}
+
+
 _FIELD_TYPES = [
     ("short_break_interval_minutes",        tk.IntVar),
     ("short_break_duration_seconds",        tk.IntVar),
@@ -26,6 +33,8 @@ _FIELD_TYPES = [
     ("idle_reset_threshold_seconds",        tk.IntVar),
     ("sound_enabled",                       tk.BooleanVar),
     ("strict_mode_enabled",                 tk.BooleanVar),
+    ("theme",                               tk.StringVar),
+    ("break_screen_theme",                  tk.StringVar),
 ]
 
 
@@ -37,6 +46,7 @@ class SettingsWindow:
         self._root =                root
         self._on_settings_saved =   on_settings_saved
         self._window =              None
+        self._applied_theme =       None
         self._variables =           {}
 
     def open(self):
@@ -48,9 +58,17 @@ class SettingsWindow:
         else:
             self._refresh(settings)
 
+        self._apply_theme(settings["theme"])
         self._window.deiconify()
         self._window.lift()
         self._window.focus_force()
+
+    def _apply_theme(self, theme):
+        """Switch the window's look to the given theme, if it isn't already using it."""
+        if theme == self._applied_theme:
+            return
+        tb.Style(theme=_BOOTSTRAP_THEME.get(theme))
+        self._applied_theme = theme
 
     def _create_variables(self, settings):
         """Create one Tkinter variable per setting, filled in with the current values."""
@@ -70,6 +88,11 @@ class SettingsWindow:
     def _handle_escape_key(self, event):
         """Close the window when the user presses Escape."""
         self._close()
+
+    def _handle_theme_selected(self, settings_key, event):
+        """Apply the new theme right away if the user just changed the main 'Theme' dropdown."""
+        if settings_key == "theme":
+            self._apply_theme(self._variables["theme"].get())
 
     def _layout(self):
         """Return the full list of rows to draw in the window, in order."""
@@ -94,6 +117,9 @@ class SettingsWindow:
             ("section", "Behavior"),
             ("checkbox", "Play a sound when notifying before a break", "sound_enabled"),
             ("checkbox", "Strict mode (breaks cannot be skipped)", "strict_mode_enabled"),
+
+            ("theme_selector", "Theme", "theme"),
+            ("theme_selector", "Break Screen Theme", "break_screen_theme"),
         ]
 
     def _render_section(self, container, row, variables, title):
@@ -133,10 +159,27 @@ class SettingsWindow:
         )
         return row + 1
 
+    def _render_theme_selector(self, container, row, variables, label, settings_key):
+        """Draw a label and a dropdown box for choosing between light and dark."""
+        ttk.Label(container, text=label, font=("", 12, "bold")).grid(
+            row=    row,
+            column= 0,
+            sticky= "w",
+            pady=   2,
+        )
+        theme_combobox = ttk.Combobox(
+            container, values=_THEMES, textvariable=variables[settings_key], width=10, state="readonly"
+        )
+        theme_combobox.grid(
+            row=    row,
+            column= 1,
+            pady=   2,
+        )
+        theme_combobox.bind("<<ComboboxSelected>>", lambda event: self._handle_theme_selected(settings_key, event))
+        return row + 1
+
     def _build(self, settings):
         """Create the window and draw every row from _layout() onto it, for the first time."""
-        tb.Style(theme="darkly")
-
         window = tk.Toplevel(self._root)
         window.title("Eye Rest Reminder Settings")
         window.protocol("WM_DELETE_WINDOW", self._close)
@@ -153,6 +196,7 @@ class SettingsWindow:
             "section":          self._render_section,
             "spinbox":          self._render_spinbox,
             "checkbox":         self._render_checkbox,
+            "theme_selector":   self._render_theme_selector,
         }
 
         row = 0
@@ -174,6 +218,7 @@ class SettingsWindow:
     def _restore_defaults(self):
         """Put every setting back to its default value, without saving yet."""
         self._refresh(settings_store.DEFAULTS)
+        self._apply_theme(settings_store.DEFAULTS["theme"])
 
     def _save(self):
         """Save all settings from the form to disk, then close the window."""

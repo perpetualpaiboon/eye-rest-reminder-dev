@@ -20,7 +20,7 @@ class BreakScreen:
         """Return True if a break is currently being shown on screen."""
         return self._active
 
-    def show(self, duration_seconds, message, strict):
+    def show(self, duration_seconds, message, strict, break_screen_theme):
         """Show the full-screen break window with a message and a countdown timer."""
         if self._active:
             return
@@ -31,15 +31,28 @@ class BreakScreen:
         screen_width =      self._root.winfo_screenwidth()
         screen_height =     self._root.winfo_screenheight()
 
-        window = tk.Toplevel(self._root)
+        if break_screen_theme == "light":
+            background_color = "white"
+            text_color =       "black"
+        else:
+            background_color = "black"
+            text_color =       "white"
+
+        window = tk.Toplevel(self._root, autostyle=False)
         window.overrideredirect(True)  # borderless
         window.geometry(f"{screen_width}x{screen_height}")
+
+        window.configure(bg=background_color)
         window.attributes("-alpha", 0.9)
 
-        tk.Label(window, text=message, font=("", 50)).place(relx=0.5, rely=0.4, anchor="center")
+        tk.Label(
+            window, text=message, font=("", 50), fg=text_color, bg=background_color, autostyle=False
+        ).place(relx=0.5, rely=0.4, anchor="center")
 
         countdown_variable = tk.StringVar()
-        tk.Label(window, textvariable=countdown_variable, font=("", 50)).place(relx=0.5, rely=0.5, anchor="center")
+        tk.Label(
+            window, textvariable=countdown_variable, font=("", 50), fg=text_color, bg=background_color, autostyle=False
+        ).place(relx=0.5, rely=0.5, anchor="center")
 
         if strict:
             window.protocol("WM_DELETE_WINDOW", self._ignore_close_request)

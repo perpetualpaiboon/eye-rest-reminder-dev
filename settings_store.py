@@ -26,6 +26,9 @@ DEFAULTS = {
     # Behavior
     "sound_enabled":                        True,
     "strict_mode_enabled":                  False,
+
+    "theme":                                "dark",
+    "break_screen_theme":                   "dark",
 }
 
 
