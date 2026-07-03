@@ -130,7 +130,7 @@ def main():
         """Called when the user saves the settings window. Passes the new settings to the scheduler."""
         scheduler.update_settings(_with_accelerated_overrides(new_settings, accelerate))
 
-    settings_window = SettingsWindow(root, on_settings_saved)
+    settings_window = SettingsWindow(root, on_settings_saved, break_screen.show)
 
     def open_settings():
         """Open the settings window."""

@@ -41,10 +41,11 @@ _FIELD_TYPES = [
 class SettingsWindow:
     """The window where the user views and changes all app settings."""
 
-    def __init__(self, root, on_settings_saved):
+    def __init__(self, root, on_settings_saved, on_break_requested):
         """Set up the settings window. Nothing is built on screen until open() is called."""
         self._root =                root
         self._on_settings_saved =   on_settings_saved
+        self._on_break_requested =  on_break_requested
         self._window =              None
         self._applied_theme =       None
         self._variables =           {}
@@ -102,12 +103,14 @@ class SettingsWindow:
             ("spinbox", "Duration (seconds)", "short_break_duration_seconds", 5, 300),
             ("checkbox", "Notify before short break", "notify_short_break_enabled"),
             ("spinbox", "Notify this many seconds before short break", "notify_before_short_break_seconds", 5, 600),
+            ("button", "Try Short Break", self._try_short_break),
 
             ("section", "Long breaks"),
             ("spinbox", "After this many short breaks", "long_break_every", 1, 20),
             ("spinbox", "Duration (minutes)", "long_break_duration_minutes", 1, 60),
             ("checkbox", "Notify before long break", "notify_long_break_enabled"),
             ("spinbox", "Notify this many seconds before long break", "notify_before_long_break_seconds", 5, 600),
+            ("button", "Try Long Break", self._try_long_break),
 
             ("section", "Idle detection"),
             ("checkbox", "Pause countdown when away from keyboard/mouse", "idle_detection_enabled"),
@@ -159,6 +162,16 @@ class SettingsWindow:
         )
         return row + 1
 
+    def _render_button(self, container, row, variables, label, action):
+        """Draw a button that runs the given action when clicked."""
+        ttk.Button(container, text=label, command=action).grid(
+            row=    row,
+            column= 0,
+            sticky= "w",
+            pady=   (5, 10)
+        )
+        return row + 1
+
     def _render_theme_selector(self, container, row, variables, label, settings_key):
         """Draw a label and a dropdown box for choosing between light and dark."""
         ttk.Label(container, text=label, font=("", 12, "bold")).grid(
@@ -196,6 +209,7 @@ class SettingsWindow:
             "section":          self._render_section,
             "spinbox":          self._render_spinbox,
             "checkbox":         self._render_checkbox,
+            "button":           self._render_button,
             "theme_selector":   self._render_theme_selector,
         }
 
@@ -219,6 +233,26 @@ class SettingsWindow:
         """Put every setting back to its default value, without saving yet."""
         self._refresh(settings_store.DEFAULTS)
         self._apply_theme(settings_store.DEFAULTS["theme"])
+
+    def _try_short_break(self):
+        """Show a short break right now, using whatever is currently typed in the form."""
+        variables = self._variables
+        self._on_break_requested(
+            variables["short_break_duration_seconds"].get(),
+            variables["short_break_message"].get(),
+            variables["strict_mode_enabled"].get(),
+            variables["break_screen_theme"].get(),
+        )
+
+    def _try_long_break(self):
+        """Show a long break right now, using whatever is currently typed in the form."""
+        variables = self._variables
+        self._on_break_requested(
+            variables["long_break_duration_minutes"].get() * 60,
+            variables["long_break_message"].get(),
+            variables["strict_mode_enabled"].get(),
+            variables["break_screen_theme"].get(),
+        )
 
     def _save(self):
         """Save all settings from the form to disk, then close the window."""
