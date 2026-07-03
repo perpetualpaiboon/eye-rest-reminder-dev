@@ -8,6 +8,7 @@ import winsound
 import settings_store
 from break_screen import BreakScreen
 from scheduler import Scheduler
+from settings_window import SettingsWindow
 from tray import TrayIcon
 
 _ACCELERATED_OVERRIDES = {
@@ -121,6 +122,16 @@ def main():
         on_break_notification_due,
         on_tick=on_tick if debug else None,
     )
+    def on_settings_saved(new_settings):
+        """Called when the user saves the settings window. Passes the new settings to the scheduler."""
+        scheduler.update_settings(_with_accelerated_overrides(new_settings, accelerate))
+
+    settings_window = SettingsWindow(root, on_settings_saved)
+
+    def open_settings():
+        """Open the settings window."""
+        settings_window.open()
+
     def trigger_break_now(break_kind):
         """Start a break right away, called from the tray menu."""
         scheduler.trigger_break_now(break_kind)
@@ -131,7 +142,7 @@ def main():
         tray.stop()
         root.destroy()
 
-    tray = TrayIcon(root, scheduler, trigger_break_now, quit_app)
+    tray = TrayIcon(root, scheduler, open_settings, trigger_break_now, quit_app)
 
     scheduler.start()
     tray.start()

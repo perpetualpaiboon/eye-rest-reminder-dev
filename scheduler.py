@@ -34,6 +34,11 @@ class Scheduler:
         """Stop counting time."""
         self._running = False
 
+    def update_settings(self, settings):
+        """Replace the current settings with a new set of settings."""
+        with self._lock:
+            self._settings = settings
+
     def pause_for(self, minutes):
         """Pause the countdown for a number of minutes."""
         with self._lock:
@@ -63,13 +68,13 @@ class Scheduler:
             time.sleep(1)
 
             with self._lock:
+                settings = self._settings
                 if self._paused_until is not None:
                     if time.time() < self._paused_until:
                         continue
                     self._paused_until = None
                     self._paused_minutes = None
 
-            settings = self._settings
             idle_enabled = settings["idle_detection_enabled"]
             idle_seconds = get_idle_seconds()
             is_idle = idle_enabled and idle_seconds >= settings["idle_threshold_seconds"]

@@ -16,10 +16,11 @@ _INDEFINITE_MINUTES = 60 * 24 * 365
 class TrayIcon:
     """The tray icon and its right-click menu."""
 
-    def __init__(self, root, scheduler, trigger_break_now, quit_app):
+    def __init__(self, root, scheduler, open_settings, trigger_break_now, quit_app):
         """Set up the tray icon and its menu, and remember the functions to call for each action."""
         self._root =                root
         self._scheduler =           scheduler
+        self._open_settings =       open_settings
         self._trigger_break_now =   trigger_break_now
         self._quit_app =            quit_app
 
@@ -76,6 +77,8 @@ class TrayIcon:
             ),
             pystray.MenuItem("Resume reminders", self._on_resume),
             pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Open Settings", self._on_open_settings),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", self._on_quit),
         )
 
@@ -117,6 +120,10 @@ class TrayIcon:
             self._icon.update_menu()
 
         self._root.after(0, apply_resume)
+
+    def _on_open_settings(self, icon, item):
+        """Handle the user choosing 'Open Settings' from the menu."""
+        self._root.after(0, self._open_settings)
 
     def _on_quit(self, icon, item):
         """Handle the user choosing 'Quit' from the menu."""
