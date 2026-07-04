@@ -1,4 +1,12 @@
-"""This is the file that starts the app. It loads the settings, starts the scheduler and tray icon, and shows the break screen."""
+"""
+This is the file that starts the app. It loads the settings, then builds the
+window, the scheduler, the tray icon, and the break screen, and connects them
+together.
+
+Every window (the settings window and the break screen) runs on the main
+thread. The scheduler and tray icon run in the background and ask the main
+thread to update a window whenever needed.
+"""
 
 import argparse
 import threading
