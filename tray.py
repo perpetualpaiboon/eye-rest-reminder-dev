@@ -91,6 +91,11 @@ class TrayIcon:
         """Remove the tray icon."""
         self._icon.stop()
 
+    def show_resumed(self):
+        """Switch the tray icon and menu back to their normal, not-paused look."""
+        self._icon.icon = self._icon_normal
+        self._icon.update_menu()
+
     def notify(self, message, title=None):
         """Show a small pop-up notification near the tray icon, if the system supports it."""
         if not self._icon.HAS_NOTIFICATION:
@@ -116,8 +121,7 @@ class TrayIcon:
         def apply_resume():
             """Tell the scheduler to resume, and switch the tray icon back to normal."""
             self._scheduler.resume()
-            self._icon.icon = self._icon_normal
-            self._icon.update_menu()
+            self.show_resumed()
 
         self._root.after(0, apply_resume)
 

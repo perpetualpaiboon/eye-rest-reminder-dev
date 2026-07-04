@@ -116,6 +116,10 @@ def main():
         """Called by the scheduler when it's time to warn about an upcoming break."""
         root.after(0, show_break_notice, break_kind)
 
+    def on_pause_expired():
+        """Called by the scheduler when a timed pause ends. Passes the work to the main window."""
+        root.after(0, tray.show_resumed)
+
     def on_tick(is_idle, idle_seconds, active_seconds):
         """Called by the scheduler every second when --debug is on, to print the current status."""
         root.after(0, print_tick_status, is_idle, idle_seconds, active_seconds)
@@ -124,6 +128,7 @@ def main():
         _with_accelerated_overrides(settings, accelerate),
         on_break_due,
         on_break_notification_due,
+        on_pause_expired,
         on_tick=on_tick if debug else None,
     )
     def on_settings_saved(new_settings):

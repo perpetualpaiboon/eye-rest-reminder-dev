@@ -9,10 +9,11 @@ from idle import get_idle_seconds
 class Scheduler:
     """Counts active time in the background and decides when a break, or a break warning, should happen."""
 
-    def __init__(self, settings, on_break_due, on_break_notification_due, on_tick=None):
+    def __init__(self, settings, on_break_due, on_break_notification_due, on_pause_expired, on_tick=None):
         """Set up the scheduler with its starting settings and the functions to call when something happens."""
         self._on_break_due =        on_break_due
         self._on_break_notification_due = on_break_notification_due
+        self._on_pause_expired =    on_pause_expired
         self._on_tick =             on_tick
         self._notified_this_cycle = False
         self._lock =                threading.Lock()
@@ -67,6 +68,7 @@ class Scheduler:
         while self._running:
             time.sleep(1)
 
+            pause_has_expired = False
             with self._lock:
                 settings = self._settings
                 if self._paused_until is not None:
@@ -74,6 +76,10 @@ class Scheduler:
                         continue
                     self._paused_until = None
                     self._paused_minutes = None
+                    pause_has_expired = True
+
+            if pause_has_expired:
+                self._on_pause_expired()
 
             idle_enabled = settings["idle_detection_enabled"]
             idle_seconds = get_idle_seconds()
